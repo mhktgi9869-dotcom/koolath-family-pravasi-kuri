@@ -1,0 +1,78 @@
+// 1) Create a Firebase project, enable Email/Password Authentication and Firestore.
+// 2) Paste your Firebase web app config below.
+// 3) Put the admin account's Firebase Auth UID in firestore.rules (ADMIN_UID_HERE).
+const firebaseConfig = {
+  apiKey: "YOUR_API_KEY",
+  authDomain: "YOUR_PROJECT.firebaseapp.com",
+  projectId: "YOUR_PROJECT_ID",
+  appId: "YOUR_APP_ID"
+};
+const configured = !Object.values(firebaseConfig).some(v => String(v).includes("YOUR_"));
+const $ = id => document.getElementById(id);
+const today = new Date().toISOString().slice(0,10);
+$("month").value = new Date().toISOString().slice(0,7);
+$("payDate").value = today;
+let auth, db, currentUser, isAdmin=false, myMemberId=null, members=[], payments=[], settings={}, userProfile={};
+const money = n => `${$("currency").value} ${Number(n||0).toLocaleString(undefined,{maximumFractionDigits:2})}`;
+function msg(t){$("authMsg").textContent=t}
+if(configured){
+ firebase.initializeApp(firebaseConfig); auth=firebase.auth(); db=firebase.firestore();
+ auth.onAuthStateChanged(async user=>{
+  currentUser=user;
+  if(!user){$("app").classList.add("hidden");$("logoutBtn").style.display="none";return;}
+  $("logoutBtn").style.display="inline-block";
+  try{
+   const u=await db.collection("users").doc(user.uid).get();
+   if(!u.exists || !u.data().active){await auth.signOut();msg("This account is not activated. Ask the administrator.");return;}
+   userProfile=u.data(); isAdmin=u.data().role==="admin"; myMemberId=u.data().memberId||null;
+   $("memberArea").classList.toggle("hidden",isAdmin);
+   $("adminArea").classList.toggle("hidden",!isAdmin);
+   $("adminTab").classList.toggle("hidden",!isAdmin);
+   $("app").classList.remove("hidden");$("setupNotice").classList.add("hidden");
+   subscribe();
+  }catch(e){msg(e.message);}
+ });
+}else{msg("Firebase setup is not complete. See README.txt.");}
+$("loginBtn").onclick=async()=>{if(!configured)return msg("Configure Firebase first.");try{await auth.signInWithEmailAndPassword($("email").value,$("password").value);msg("Signed in.");}catch(e){msg(e.message);}};
+$("logoutBtn").onclick=()=>auth.signOut();
+function subscribe(){
+ db.collection("members").where("active","==",true).onSnapshot(s=>{members=s.docs.map(d=>({id:d.id,...d.data()}));render();});
+ db.collection("payments").onSnapshot(s=>{payments=s.docs.map(d=>({id:d.id,...d.data()}));render();});
+ db.collection("monthlySettings").onSnapshot(s=>{settings={};s.docs.forEach(d=>settings[d.id]=d.data());render();});
+ db.collection("users").doc(currentUser.uid).onSnapshot(s=>{if(s.exists){userProfile=s.data();myMemberId=userProfile.memberId||null;renderExpectedDate();}});
+}
+function monthPayments(){return payments.filter(p=>p.month===$("month").value);}
+function render(){
+ const mps=monthPayments(), setting=settings[$("month").value]||{}, amount=Number(setting.amount||0);
+ const total=mps.reduce((a,p)=>a+Number(p.amount||0),0), expected=members.reduce((a,m)=>a+amount,0);
+ $("memberCount").textContent=members.length;$("expected").textContent=money(expected);$("received").textContent=money(total);$("outstanding").textContent=money(Math.max(0,expected-total));
+ $("monthlyAmount").value=amount||"";
+ renderExpectedDate();
+ $("members").innerHTML=members.length?`<table><thead><tr><th>Member</th><th>Contact</th><th></th></tr></thead><tbody>${members.map(m=>`<tr><td>${esc(m.name)}</td><td>${esc(m.contact||"—")}</td><td>${isAdmin?`<button class="danger" onclick="removeMember('${m.id}')">Remove</button>`:""}</td></tr>`).join("")}</tbody></table>`:"<p class='muted'>No active members yet.</p>";
+ $("payMember").innerHTML=members.map(m=>`<option value="${m.id}">${esc(m.name)}</option>`).join("");
+ $("statusTable").innerHTML=`<table><thead><tr><th>Member</th><th>Paid</th><th>Due</th><th>Expected date</th><th>Status</th></tr></thead><tbody>${members.map(m=>{let paid=mps.filter(p=>p.memberId===m.id).reduce((a,p)=>a+Number(p.amount||0),0),due=Math.max(0,amount-paid),d=(m.expectedPaymentDates||{})[$("month").value]||"—";return `<tr><td>${esc(m.name)}</td><td>${money(paid)}</td><td>${money(due)}</td><td>${esc(d)}</td><td><span class="pill ${due>0?'warn':''}">${due>0?'Pending':'Paid'}</span></td></tr>`}).join("")}</tbody></table>`;
+ $("historyTable").innerHTML=`<table><thead><tr><th>Date</th><th>Member</th><th>Month</th><th>Amount</th><th>Note</th></tr></thead><tbody>${payments.slice().sort((a,b)=>(b.date||"").localeCompare(a.date||"")).map(p=>`<tr><td>${esc(p.date||"")}</td><td>${esc(members.find(m=>m.id===p.memberId)?.name||p.memberName||"Former member")}</td><td>${esc(p.month||"")}</td><td>${money(p.amount)}</td><td>${esc(p.note||"")}</td></tr>`).join("")}</tbody></table>`;
+}
+function renderExpectedDate(){
+ const member=members.find(m=>m.id===myMemberId);
+ const value=member?(member.expectedPaymentDates||{})[$("month").value]||"": "";
+ $("expectedPaymentDate").value=value;
+ $("expectedDateMsg").textContent=member?"You can update your expected date for the selected month.":"Your member account is not linked to a member record yet. Ask the admin to link your account.";
+ $("saveExpectedDate").disabled=!member;
+}
+$("saveExpectedDate").onclick=async()=>{
+ const member=members.find(m=>m.id===myMemberId), value=$("expectedPaymentDate").value, month=$("month").value;
+ if(!member)return alert("Ask the admin to link your login to your member record.");
+ if(value && (!value.startsWith(month+"-") || Number(value.slice(-2))<5 || Number(value.slice(-2))>15))return alert("Choose a date from the 5th to the 15th of the selected month.");
+ await db.collection("members").doc(member.id).update({["expectedPaymentDates."+month]:value||firebase.firestore.FieldValue.delete()});
+ $("expectedDateMsg").textContent=value?"Expected payment date saved.":"Expected date cleared; two-day reminders will apply.";
+};
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+$("saveAmount").onclick=async()=>{if(!isAdmin)return;let v=Number($("monthlyAmount").value);if(v<0||!Number.isFinite(v))return alert("Enter a valid amount.");await db.collection("monthlySettings").doc($("month").value).set({amount:v,updatedAt:firebase.firestore.FieldValue.serverTimestamp(),updatedBy:currentUser.uid});};
+$("addMember").onclick=async()=>{if(!isAdmin)return;let name=$("memberName").value.trim();if(!name)return alert("Enter a member name.");await db.collection("members").add({name,contact:$("memberContact").value.trim(),whatsappOptIn:$("whatsappOptIn").checked,active:true,createdAt:firebase.firestore.FieldValue.serverTimestamp()});$("memberName").value="";$("memberContact").value="";$("whatsappOptIn").checked=false;};
+window.removeMember=async id=>{if(!isAdmin||!confirm("Deactivate this member? Historical payments will be kept."))return;await db.collection("members").doc(id).update({active:false,removedAt:firebase.firestore.FieldValue.serverTimestamp()});};
+$("addPayment").onclick=async()=>{if(!isAdmin)return;let member=members.find(m=>m.id===$("payMember").value),amount=Number($("payAmount").value);if(!member||amount<=0||!$("payDate").value)return alert("Select a member, amount and date.");await db.collection("payments").add({memberId:member.id,memberName:member.name,amount,date:$("payDate").value,month:$("month").value,note:$("payNote").value.trim(),createdAt:firebase.firestore.FieldValue.serverTimestamp(),createdBy:currentUser.uid});$("payAmount").value="";$("payNote").value="";};
+$("month").onchange=render;$("currency").onchange=render;
+$("adminTab").onclick=()=>{$("historyArea").classList.add("hidden");$("adminArea").classList.toggle("hidden",!isAdmin);$("tableTitle").textContent="Member payment status";};
+$("historyTab").onclick=()=>{$("adminArea").classList.add("hidden");$("historyArea").classList.remove("hidden");};
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));

@@ -1,0 +1,34 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function isAdmin() { return signedIn() && request.auth.uid == "ADMIN_UID_HERE"; }
+    function activeUser() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.active == true;
+    }
+    match /users/{uid} {
+      allow read: if isAdmin() || (signedIn() && request.auth.uid == uid);
+      allow create, update, delete: if isAdmin();
+    }
+    match /members/{id} {
+      allow read: if activeUser();
+      allow create, delete: if isAdmin();
+      allow update: if isAdmin() || (
+        activeUser()
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.memberId == id
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['expectedPaymentDates'])
+      );
+    }
+    match /payments/{id} {
+      allow read: if activeUser();
+      allow create, update, delete: if isAdmin();
+    }
+    match /monthlySettings/{id} {
+      allow read: if activeUser();
+      allow create, update, delete: if isAdmin();
+    }
+    match /reminderLogs/{id} { allow read, write: if false; }
+  }
+}

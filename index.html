@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#142b38"><link rel="manifest" href="manifest.webmanifest">
+<title>Koolath Family Pravasi Kuri</title>
+<style>
+:root{--navy:#142b38;--gold:#e8c77b;--bg:#f3f6f8;--ink:#17232b;--muted:#647581;--line:#e1e8ec;--green:#16845b;--red:#b84a4a}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px system-ui,-apple-system,Segoe UI,sans-serif}
+header{background:var(--navy);color:white;padding:22px max(18px,calc((100% - 980px)/2));}
+header h1{font-size:19px;margin:0}header p{margin:5px 0 0;color:var(--gold);font-size:13px;letter-spacing:.08em}
+main{max-width:980px;margin:22px auto;padding:0 14px 48px}.panel{background:white;border:1px solid var(--line);border-radius:16px;padding:17px;margin-bottom:15px;box-shadow:0 3px 12px #17232b08}
+h2{font-size:17px;margin:0 0 14px}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.stat{background:#f5f8fa;border-radius:12px;padding:13px}.stat small{color:var(--muted)}.stat strong{display:block;font-size:22px;margin-top:4px}
+input,select,button{font:inherit;border-radius:10px;padding:11px;border:1px solid #cbd6dc;width:100%;background:white;color:var(--ink)}
+button{background:var(--navy);color:white;border:0;font-weight:650;cursor:pointer}button.secondary{background:#eaf0f3;color:var(--navy)}button.danger{background:#fff0f0;color:var(--red)}button:disabled{opacity:.5}
+.formgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.actions button{width:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line)}th{color:var(--muted);font-weight:600}
+.pill{display:inline-block;padding:4px 8px;border-radius:20px;background:#e8f5ef;color:var(--green);font-size:12px}.warn{background:#fff3df;color:#9b6516}.muted{color:var(--muted)}.hidden{display:none!important}.tabs{display:flex;gap:8px;margin-bottom:14px}.tabs button{width:auto}.tabs .active{background:var(--gold);color:var(--navy)}
+.notice{background:#fff8e8;border:1px solid #f0dfb8;padding:12px;border-radius:10px;font-size:13px;color:#6b5424;margin-bottom:14px}
+@media(max-width:650px){.grid{grid-template-columns:repeat(2,1fr)}.formgrid{grid-template-columns:1fr}table{font-size:12px}th,td{padding:8px 5px}.panel{padding:13px}}
+</style></head>
+<body>
+<header><h1>KOOLATH FAMILY</h1><p>PRAVASI KURI</p></header>
+<main>
+<div id="setupNotice" class="notice">Setup required: add your Firebase project configuration in <b>app.js</b> and set the admin UID in <b>firestore.rules</b>. This app uses cloud sign-in and shared Firestore data after setup.</div>
+<section id="login" class="panel">
+<h2>Sign in</h2><div class="formgrid"><input id="email" type="email" placeholder="Email address"><input id="password" type="password" placeholder="Password"></div>
+<div class="actions"><button id="loginBtn">Sign in</button><button class="secondary" id="logoutBtn" style="display:none">Sign out</button></div>
+<p id="authMsg" class="muted">Members sign in with accounts created by the administrator.</p>
+</section>
+<div id="app" class="hidden">
+<div class="tabs"><button id="adminTab" class="active">Dashboard</button><button id="historyTab" class="secondary">Payment history</button></div>
+<section class="panel">
+<h2>Monthly overview</h2>
+<div class="formgrid"><div><label class="muted">Month</label><input id="month" type="month"></div><div><label class="muted">Currency</label><select id="currency"><option>QAR</option><option>INR</option></select></div></div>
+<div class="grid" style="margin-top:12px">
+<div class="stat"><small>Members</small><strong id="memberCount">0</strong></div>
+<div class="stat"><small>Expected</small><strong id="expected">0</strong></div>
+<div class="stat"><small>Received</small><strong id="received">0</strong></div>
+<div class="stat"><small>Outstanding</small><strong id="outstanding">0</strong></div>
+</div></section>
+<section id="memberArea" class="panel hidden"><h2>My expected payment date</h2><p class="muted">Choose the date you expect to pay this month. If you leave it blank, reminders are sent every two days from the 5th through the 15th.</p><div class="formgrid"><input id="expectedPaymentDate" type="date"><button id="saveExpectedDate">Save expected date</button></div><p id="expectedDateMsg" class="muted"></p></section>
+<section id="adminArea">
+<section class="panel"><h2>Monthly contribution amount</h2><div class="formgrid"><input id="monthlyAmount" type="number" min="0" step="0.01" placeholder="Amount per member"><button id="saveAmount">Save monthly amount</button></div><p class="muted">The amount is set separately for each month. Past months remain unchanged.</p></section>
+<section class="panel"><h2>Members</h2><div class="formgrid"><input id="memberName" placeholder="Member name"><input id="memberContact" placeholder="WhatsApp number, e.g. +974XXXXXXXX"></div><label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input id="whatsappOptIn" type="checkbox" style="width:auto"> Member has agreed to receive WhatsApp payment reminders</label><div class="actions"><button id="addMember">Add member</button></div><div id="members"></div></section>
+<section class="panel"><h2>Record a payment</h2><div class="formgrid"><select id="payMember"></select><input id="payAmount" type="number" min="0.01" step="0.01" placeholder="Amount paid"><input id="payDate" type="date"><input id="payNote" placeholder="Note (optional)"></div><div class="actions"><button id="addPayment">Save payment</button></div></section>
+</section>
+<section class="panel"><h2 id="tableTitle">Member payment status</h2><div id="statusTable"></div></section>
+<section id="historyArea" class="panel hidden"><h2>Payment history</h2><div id="historyTable"></div></section>
+</div>
+</main>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script src="app.js"></script>
+</body></html>
