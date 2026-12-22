@@ -1,11 +1,15 @@
 // 1) Create a Firebase project, enable Email/Password Authentication and Firestore.
 // 2) Paste your Firebase web app config below.
 // 3) Put the admin account's Firebase Auth UID in firestore.rules (ADMIN_UID_HERE).
+// Firebase web app configuration
 const firebaseConfig = {
-  apiKey: "YOUR_API_KEY",
-  authDomain: "YOUR_PROJECT.firebaseapp.com",
-  projectId: "YOUR_PROJECT_ID",
-  appId: "YOUR_APP_ID"
+  apiKey: "AIzaSyCYdtu1CLH7MU6Z81NQVVbqVPl6bGVQEMI",
+  authDomain: "koolath-family-pravasi-kuri.firebaseapp.com",
+  projectId: "koolath-family-pravasi-kuri",
+  storageBucket: "koolath-family-pravasi-kuri.firebasestorage.app",
+  messagingSenderId: "439357379022",
+  appId: "1:439357379022:web:6befc6e11025fb46471b9f",
+  measurementId: "G-PXW4ZSMPBF"
 };
 const configured = !Object.values(firebaseConfig).some(v => String(v).includes("YOUR_"));
 const $ = id => document.getElementById(id);

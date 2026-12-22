@@ -25,7 +25,7 @@ Do not put passwords, service-account keys, or private credentials in this repos
 3. In Firebase Authentication, enable **Email/Password**.
 4. Create a Cloud Firestore database.
 5. Create the admin account in Firebase Authentication and copy its UID.
-6. Replace `ADMIN_UID_HERE` in `firestore.rules` with the admin UID.
+6. Replace `hiEotJCCBCNAS8rKuMLKS0AnMwF3` in `firestore.rules` with the admin UID.
 7. Publish the rules to Firestore.
 8. In Firestore, create `users/{ADMIN_UID}` with:
    ```json
