@@ -94,6 +94,19 @@ function renderLifetimeDashboard(){
  status.innerHTML=holder?`<div><span class="dot"></span> CURRENT CASH HOLDER<br><strong>${esc(holder.name)}</strong></div><strong>${money(cashOnHand)}</strong>`:`<div><span class="dot"></span> CASH HOLDER NOT SELECTED</div><strong>${money(cashOnHand)}</strong>`;
  const el=$("lifetimeDashboard");el.innerHTML=`<div class="grid lifetime-grid"><div class="stat"><small>Total Loans Given</small><strong>${money(totalLoans)}</strong></div><div class="stat"><small>Loan Repayment Pending</small><strong>${money(totalLoanBalance)}</strong></div><div class="stat"><small>Estimated Cash Balance</small><strong>${money(cashOnHand)}</strong></div></div><h3>Member-wise lifetime contribution</h3><div class="table-scroll"><table><thead><tr><th>Member</th><th>Total paid</th><th>Expected*</th><th>Balance*</th></tr></thead><tbody>${members.map(m=>{let paid=payments.filter(p=>p.memberId===m.id).reduce((a,p)=>a+Number(p.amount||0),0),exp=months.reduce((a,mo)=>a+Number(settings[mo]?.amount||0),0);return `<tr><td>${esc(m.name)}</td><td>${money(paid)}</td><td>${money(exp)}</td><td>${money(Math.max(0,exp-paid))}</td></tr>`}).join("")}</tbody></table></div><h3>Monthly collection history</h3><div class="month-list" id="monthlyLedger">${months.map(mo=>{let got=payments.filter(p=>p.month===mo).reduce((a,p)=>a+Number(p.amount||0),0),ex=Number(settings[mo]?.amount||0)*members.length;const pct=ex>0?Math.min(100,got/ex*100):0;return `<div class="month-row"><strong>${esc(mo)}</strong><span>${got>=ex&&ex>0?'✓ Collected':'◷ Collection'}</span><span class="month-total"><b>${money(got)}</b><br><small class="muted">Expected ${money(ex)} · Pending ${money(Math.max(0,ex-got))}</small></span><div class="month-progress"><span style="--progress:${pct}%"></span></div></div>`}).join("")||"<p class='muted'>No monthly data yet.</p>"}</div><p class="section-note">*Expected and pending totals are estimates based on the currently active member count and saved monthly contribution amounts.</p>`;
 }
+$("downloadReport").onclick=()=>{
+ if(!isAdmin)return alert("Admin access required.");
+ const rows=[["Date","Member","Month","Amount (INR)","Note"]];
+ payments.slice().sort((x,y)=>(x.date||"").localeCompare(y.date||"")).forEach(p=>{
+  const name=members.find(m=>m.id===p.memberId)?.name||p.memberName||"Former member";
+  rows.push([p.date||"",name,p.month||"",Number(p.amount||0),p.note||""]);
+ });
+ const csv=rows.map(row=>row.map(value=>'"'+String(value).replace(/"/g,'""')+'"').join(",")).join("\r\n");
+ const blob=new Blob(["\\uFEFF",csv],{type:"text/csv;charset=utf-8"});
+ const url=URL.createObjectURL(blob),link=document.createElement("a");
+ link.href=url;link.download="koolath-pravasi-kuri-payment-report.csv";
+ document.body.appendChild(link);link.click();link.remove();URL.revokeObjectURL(url);
+};
 function renderLoans(){
  const area=$("loanTable");if(!area)return;
  area.innerHTML=loans.length?`<div class="table-scroll"><table><thead><tr><th>Member</th><th>Loan</th><th>Given date</th><th>Repayment due</th><th>Repaid</th><th>Balance</th><th>Status</th><th></th></tr></thead><tbody>${loans.slice().sort((a,b)=>(a.dueDate||"").localeCompare(b.dueDate||"")).map(l=>`<tr><td>${esc(members.find(m=>m.id===l.memberId)?.name||l.memberName||"Former member")}</td><td>${money(l.amount)}</td><td>${esc(l.givenDate||"—")}</td><td>${esc(l.dueDate||"—")}</td><td>${money(l.repaidAmount||0)}</td><td>${money(loanOutstanding(l))}</td><td>${loanOutstanding(l)>0?"Pending":"Repaid"}</td><td>${isAdmin&&loanOutstanding(l)>0?`<button class="secondary" onclick="repayLoan('${l.id}')">Record repayment</button>`:""}</td></tr>`).join("")}</tbody></table></div>`:"<p class='muted'>No loans recorded yet.</p>";
