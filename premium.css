@@ -66,3 +66,10 @@ button.secondary{background:#eaf4eb;color:#075b2d;border:1px solid #cfe1d0;box-s
  #lifetimeDashboard .table-scroll{font-size:12px}#lifetimeDashboard th,#lifetimeDashboard td{padding:8px 6px}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* Make the bottom navigation a real, reliably clickable control on mobile */
+.bottom-nav{pointer-events:auto;touch-action:manipulation}
+.bottom-nav button{pointer-events:auto;touch-action:manipulation;position:relative;z-index:2;cursor:pointer}
+.bottom-nav button.nav-selected{background:#ffffff20;color:#ffe43b;box-shadow:inset 0 0 0 1px #ffe43b66}
+.bottom-nav button.hidden{display:none!important}
+@media(max-width:760px){.bottom-nav{z-index:9999;isolation:isolate}.bottom-nav button{min-height:48px}}
