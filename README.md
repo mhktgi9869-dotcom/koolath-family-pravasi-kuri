@@ -133,3 +133,11 @@ Security notes: self-registration is restricted by Firestore rules to a verified
 - Admin can record partial loan repayments using the Record repayment action.
 - Firestore `loans` collection rules have been added. Publish the updated `firestore.rules` in Firebase Console.
 - Important accounting note: the displayed expected contribution total is an estimate using the current active member count for each month with a saved contribution setting. For exact historical liabilities when members join/leave, a per-month member roster snapshot is required. Cash-in-hand is calculated as contributions collected minus loans issued plus loan repayments; it does not include expenses or withdrawals.
+
+## Updated premium two-page interface
+- Statistics is the first page: lifetime collection, estimated expected/pending totals, monthly collection ledger, member-wise payment status and current cash-holder indicator.
+- Management & Settings is the second page for administrators: monthly contribution, cash-holder selection, members, payment entry, loans, WhatsApp group reminder and payment history.
+- Admins can edit a saved payment's amount/date/note or delete it from **Payment History · Edit / Delete**. These actions update Firestore and recalculate totals automatically.
+- Members see the Statistics page and their expected payment date only; management is admin-only.
+
+After replacing the files in GitHub, wait for GitHub Pages to publish and refresh the app with a hard reload (Ctrl+F5). Existing Firestore data is not deleted by this update.
