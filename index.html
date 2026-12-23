@@ -5,18 +5,18 @@
 <meta name="theme-color" content="#142b38"><link rel="manifest" href="manifest.webmanifest">
 <title>Koolath Family Pravasi Kuri</title>
 <style>
-:root{--navy:#142b38;--gold:#e8c77b;--bg:#f3f6f8;--ink:#17232b;--muted:#647581;--line:#e1e8ec;--green:#16845b;--red:#b84a4a}
+:root{--navy:#102b3a;--gold:#d9b76b;--bg:#eef3f6;--ink:#14232d;--muted:#667985;--line:#dce5ea;--green:#16845b;--red:#b84a4a;--blue:#1b5268}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px system-ui,-apple-system,Segoe UI,sans-serif}
-header{background:var(--navy);color:white;padding:22px max(18px,calc((100% - 980px)/2));}
+header{background:linear-gradient(120deg,#0c2634,#1b5268);color:white;padding:25px max(18px,calc((100% - 1080px)/2));box-shadow:0 8px 28px #102b3a22}
 header h1{font-size:19px;margin:0}header p{margin:5px 0 0;color:var(--gold);font-size:13px;letter-spacing:.08em}
-main{max-width:980px;margin:22px auto;padding:0 14px 48px}.panel{background:white;border:1px solid var(--line);border-radius:16px;padding:17px;margin-bottom:15px;box-shadow:0 3px 12px #17232b08}
-h2{font-size:17px;margin:0 0 14px}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.stat{background:#f5f8fa;border-radius:12px;padding:13px}.stat small{color:var(--muted)}.stat strong{display:block;font-size:22px;margin-top:4px}
+main{max-width:1080px;margin:22px auto;padding:0 14px 48px}.panel{background:white;border:1px solid var(--line);border-radius:20px;padding:20px;margin-bottom:17px;box-shadow:0 8px 28px #17232b0b}
+h2{font-size:17px;margin:0 0 14px}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.stat{background:linear-gradient(145deg,#f7fafc,#edf3f6);border:1px solid #e5edf1;border-radius:16px;padding:17px}.stat small{color:var(--muted)}.stat strong{display:block;font-size:clamp(24px,3vw,34px);margin-top:7px;color:#102b3a;letter-spacing:-.03em}
 input,select,button{font:inherit;border-radius:10px;padding:11px;border:1px solid #cbd6dc;width:100%;background:white;color:var(--ink)}
 button{background:var(--navy);color:white;border:0;font-weight:650;cursor:pointer}button.secondary{background:#eaf0f3;color:var(--navy)}button.danger{background:#fff0f0;color:var(--red)}button:disabled{opacity:.5}
 .formgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.actions button{width:auto}
 table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line)}th{color:var(--muted);font-weight:600}
-.pill{display:inline-block;padding:4px 8px;border-radius:20px;background:#e8f5ef;color:var(--green);font-size:12px}.warn{background:#fff3df;color:#9b6516}.muted{color:var(--muted)}.hidden{display:none!important}.tabs{display:flex;gap:8px;margin-bottom:14px}.tabs button{width:auto}.tabs .active{background:var(--gold);color:var(--navy)}
-.table-scroll{overflow-x:auto}.lifetime-grid .stat strong{font-size:clamp(17px,2.8vw,25px)}h3{font-size:15px;margin:18px 0 8px}.notice{background:#fff8e8;border:1px solid #f0dfb8;padding:12px;border-radius:10px;font-size:13px;color:#6b5424;margin-bottom:14px}
+.pill{display:inline-block;padding:4px 8px;border-radius:20px;background:#e8f5ef;color:var(--green);font-size:12px}.warn{background:#fff3df;color:#9b6516}.muted{color:var(--muted)}.hidden{display:none!important}.tabs{display:flex;gap:10px;margin-bottom:18px;position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 0}.tabs button{width:auto;min-width:150px;padding:13px 22px;border-radius:13px}.tabs .active{background:var(--navy);color:white;box-shadow:0 5px 14px #102b3a30}
+.table-scroll{overflow-x:auto}.lifetime-grid .stat strong{font-size:clamp(17px,2.8vw,25px)}h3{font-size:15px;margin:18px 0 8px}.cash-holder-status{display:inline-flex;align-items:center;gap:9px;padding:9px 13px;border-radius:999px;background:#eaf5ef;color:#176443;font-size:13px;font-weight:650;margin:0 0 14px}.cash-holder-status .dot{width:9px;height:9px;border-radius:50%;background:#1c9a68;box-shadow:0 0 0 4px #1c9a6820}.notice{background:#fff8e8;border:1px solid #f0dfb8;padding:12px;border-radius:10px;font-size:13px;color:#6b5424;margin-bottom:14px}
 @media(max-width:650px){.grid{grid-template-columns:repeat(2,1fr)}.formgrid{grid-template-columns:1fr}table{font-size:12px}th,td{padding:8px 5px}.panel{padding:13px}}
 </style></head>
 <body>
@@ -29,7 +29,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;p
 <p id="authMsg" class="muted">Members can create an account using the email address registered by the administrator.</p>
 </section>
 <div id="app" class="hidden">
-<div class="tabs"><button id="adminTab" class="active">Dashboard</button><button id="historyTab" class="secondary">Payment history</button></div>
+<div class="tabs"><button id="adminTab" class="active">Overview & Statistics</button><button id="historyTab" class="secondary">Management & Settings</button></div>
 <section class="panel">
 <h2>Monthly overview</h2>
 <div class="formgrid"><div><label class="muted">Month</label><input id="month" type="month"></div><div><label class="muted">Currency</label><select id="currency"><option>QAR</option><option>INR</option></select></div></div>
@@ -39,11 +39,11 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;p
 <div class="stat"><small>Received</small><strong id="received">0</strong></div>
 <div class="stat"><small>Outstanding</small><strong id="outstanding">0</strong></div>
 </div></section>
-<section class="panel"><h2>Overall kuri position</h2><div id="lifetimeDashboard"></div></section>
+<section class="panel"><h2>Overall kuri position</h2><div id="cashHolderStatus" class="cash-holder-status"></div><div id="lifetimeDashboard"></div></section>
 <section id="memberArea" class="panel hidden"><h2>My expected payment date</h2><p class="muted">Choose the date you expect to pay this month. If you leave it blank, reminders are sent every two days from the 5th through the 15th.</p><div class="formgrid"><input id="expectedPaymentDate" type="date"><button id="saveExpectedDate">Save expected date</button></div><p id="expectedDateMsg" class="muted"></p></section>
 <section id="adminArea">
 <section class="panel"><h2>WhatsApp group reminder</h2><p class="muted">Prepare this month’s pending-payment summary and open WhatsApp. Choose the existing FAMILY MEMBERS PRAVACY group manually, then press Send.</p><div class="actions"><button id="shareGroupReminder">Share reminder to WhatsApp group</button><a class="button" href="https://chat.whatsapp.com/Jb866HRFht8HznQ9STtJHS" target="_blank" rel="noopener">Open group invite</a></div><p class="muted" id="groupReminderMsg">WhatsApp will not send automatically. You must select the group and send the message.</p></section>
-<section class="panel"><h2>Monthly contribution amount</h2><div class="formgrid"><input id="monthlyAmount" type="number" min="0" step="0.01" placeholder="Amount per member"><button id="saveAmount">Save monthly amount</button></div><p class="muted">The amount is set separately for each month. Past months remain unchanged.</p></section>
+<section class="panel"><h2>Monthly contribution amount</h2><div class="formgrid"><input id="monthlyAmount" type="number" min="0" step="0.01" placeholder="Amount per member"><button id="saveAmount">Save monthly amount</button></div><p class="muted">The amount is set separately for each month. Past months remain unchanged.</p><h3>Cash holding member / account</h3><div class="formgrid"><select id="cashHolderMember"></select><button id="saveCashHolder">Save cash account</button></div><p class="muted">Select which member currently holds the kuri collection. This appears as a small account indicator in the statistics page.</p></section>
 <section class="panel"><h2>Members</h2><div class="formgrid"><input id="memberName" placeholder="Member name"><input id="memberEmail" type="email" placeholder="Member email (required for self-registration)"><input id="memberContact" placeholder="WhatsApp number, e.g. +974XXXXXXXX"></div><label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input id="whatsappOptIn" type="checkbox" style="width:auto"> Member has agreed to receive WhatsApp payment reminders</label><div class="actions"><button id="addMember">Add member</button></div><div id="members"></div></section>
 <section class="panel"><h2>Record a loan</h2><div class="formgrid"><select id="loanMember"></select><input id="loanAmount" type="number" min="0.01" step="0.01" placeholder="Loan amount"><input id="loanGivenDate" type="date"><input id="loanDueDate" type="date"><input id="loanNote" placeholder="Note (optional)"></div><div class="actions"><button id="addLoan">Save loan</button></div><p class="muted">Record who received the loan, amount and repayment due date. Use Record repayment to update repayments.</p><div id="loanTable"></div></section>
 <section class="panel"><h2>Record a payment</h2><div class="formgrid"><select id="payMember"></select><input id="payAmount" type="number" min="0.01" step="0.01" placeholder="Amount paid"><input id="payDate" type="date"><input id="payNote" placeholder="Note (optional)"></div><div class="actions"><button id="addPayment">Save payment</button></div></section>
