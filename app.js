@@ -23,8 +23,8 @@ if(configured){
  firebase.initializeApp(firebaseConfig); auth=firebase.auth(); db=firebase.firestore();
  auth.onAuthStateChanged(async user=>{
   currentUser=user;
-  if(!user){$("app").classList.add("hidden");$("logoutBtn").style.display="none";return;}
-  $("logoutBtn").style.display="inline-block";
+  if(!user){$("app").classList.add("hidden");$("login").classList.remove("hidden");$("logoutBtn").style.display="none";return;}
+  $("logoutBtn").style.display="inline-block";$("login").classList.add("hidden");
   try{
    if(!user.emailVerified && user.uid!=="hiEotJCCBCNAS8rKuMLKS0AnMwF3"){await auth.signOut();msg("Please verify your email using the link sent to your inbox, then sign in again.");return;}
    let u=await db.collection("users").doc(user.uid).get();
@@ -40,9 +40,9 @@ if(configured){
    $("memberArea").classList.toggle("hidden",isAdmin);
    $("adminArea").classList.toggle("hidden",!isAdmin);
    $("adminTab").classList.toggle("hidden",!isAdmin);$("historyTab").classList.toggle("hidden",!isAdmin);
-   $("app").classList.remove("hidden");$("setupNotice").classList.add("hidden");
+   $("app").classList.remove("hidden");$("login").classList.add("hidden");$("setupNotice").classList.add("hidden");
    subscribe();
-  }catch(e){msg(e.message);}
+  }catch(e){$("login").classList.remove("hidden");msg(e.message);}
  });
 }else{msg("Firebase setup is not complete. See README.txt.");}
 $("loginBtn").onclick=async()=>{if(!configured)return msg("Configure Firebase first.");try{await auth.signInWithEmailAndPassword($("email").value.trim(),$("password").value);msg("Signing in...");}catch(e){msg(e.message);}};
