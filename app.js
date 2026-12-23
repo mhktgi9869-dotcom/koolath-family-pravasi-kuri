@@ -140,4 +140,22 @@ $("historyTab").onclick=()=>{if(!isAdmin)return alert("Admin access required.");
 window.addEventListener("load",()=>{const splash=$("kuriSplash");if(splash){setTimeout(()=>{splash.classList.add("splash-hide");setTimeout(()=>splash.remove(),700);},1250);}});
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
 
-document.querySelectorAll(".bottom-nav [data-jump]").forEach(btn=>btn.addEventListener("click",()=>{const id=btn.dataset.jump;if(id==="loanTable"||id==="historyTable")$("historyTab").click();else $("adminTab").click();setTimeout(()=>$(id)?.scrollIntoView({behavior:"smooth",block:"start"}),80);}));
+document.querySelector(".bottom-nav")?.addEventListener("click",event=>{
+ const button=event.target.closest("button[data-jump]");
+ if(!button)return;
+ const key=button.dataset.jump;
+ const isManagement=key==="loanTable"||key==="historyTable";
+ if(isManagement){
+  if(!isAdmin){alert("Admin access required.");return;}
+  $("historyTab").click();
+ }else{
+  $("adminTab").click();
+ }
+ const targetId=key==="lifetimeDashboard"?"monthlyLedger":key;
+ const scrollToTarget=()=>{
+  const target=$(targetId);
+  if(!target){alert("This section is not available yet. Please check your access or reload the app.");return;}
+  target.scrollIntoView({behavior:"smooth",block:"start"});
+ };
+ requestAnimationFrame(()=>requestAnimationFrame(scrollToTarget));
+});
