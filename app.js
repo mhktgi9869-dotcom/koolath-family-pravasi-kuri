@@ -46,7 +46,7 @@ if(configured){
    }
    if(!u.exists || !u.data().active){await auth.signOut();msg("This account is not activated. Ask the administrator.");return;}
    userProfile=u.data(); isAdmin=u.data().role==="admin"; myMemberId=u.data().memberId||null;
-   $("memberArea").classList.toggle("hidden",isAdmin);
+   $("memberArea").classList.toggle("hidden",isAdmin);document.querySelectorAll(".bottom-nav [data-jump=loanTable],.bottom-nav [data-jump=historyTable]").forEach(btn=>btn.classList.toggle("hidden",!isAdmin));
    $("adminArea").classList.toggle("hidden",!isAdmin);
    $("adminTab").classList.toggle("hidden",!isAdmin);$("historyTab").classList.toggle("hidden",!isAdmin);
    $("app").classList.remove("hidden");$("login").classList.add("hidden");$("setupNotice").classList.add("hidden");
@@ -92,7 +92,7 @@ function renderLifetimeDashboard(){
  const months=allMonths(), totalExpected=months.reduce((sum,mo)=>sum+Number(settings[mo]?.amount||0)*members.length,0), totalReceived=payments.reduce((sum,p)=>sum+Number(p.amount||0),0), totalLoans=loans.reduce((sum,l)=>sum+Number(l.amount||0),0), totalRepaid=loans.reduce((sum,l)=>sum+Number(l.repaidAmount||0),0), totalLoanBalance=Math.max(0,totalLoans-totalRepaid), cashOnHand=totalReceived-totalLoans+totalRepaid;
  const holderId=(settings[$("month").value]||{}).cashHolderMemberId||"",holder=members.find(m=>m.id===holderId),status=$("cashHolderStatus");
  status.innerHTML=holder?`<div><span class="dot"></span> CURRENT CASH HOLDER<br><strong>${esc(holder.name)}</strong></div><strong>${money(cashOnHand)}</strong>`:`<div><span class="dot"></span> CASH HOLDER NOT SELECTED</div><strong>${money(cashOnHand)}</strong>`;
- const el=$("lifetimeDashboard");el.innerHTML=`<div class="grid lifetime-grid"><div class="stat"><small>Total Loans Given</small><strong>${money(totalLoans)}</strong></div><div class="stat"><small>Loan Repayment Pending</small><strong>${money(totalLoanBalance)}</strong></div><div class="stat"><small>Estimated Cash Balance</small><strong>${money(cashOnHand)}</strong></div></div><h3>Member-wise lifetime contribution</h3><div class="table-scroll"><table><thead><tr><th>Member</th><th>Total paid</th><th>Expected*</th><th>Balance*</th></tr></thead><tbody>${members.map(m=>{let paid=payments.filter(p=>p.memberId===m.id).reduce((a,p)=>a+Number(p.amount||0),0),exp=months.reduce((a,mo)=>a+Number(settings[mo]?.amount||0),0);return `<tr><td>${esc(m.name)}</td><td>${money(paid)}</td><td>${money(exp)}</td><td>${money(Math.max(0,exp-paid))}</td></tr>`}).join("")}</tbody></table></div><h3>Monthly collection history</h3><div class="month-list">${months.map(mo=>{let got=payments.filter(p=>p.month===mo).reduce((a,p)=>a+Number(p.amount||0),0),ex=Number(settings[mo]?.amount||0)*members.length;const pct=ex>0?Math.min(100,got/ex*100):0;return `<div class="month-row"><strong>${esc(mo)}</strong><span>${got>=ex&&ex>0?'✓ Collected':'◷ Collection'}</span><span class="month-total"><b>${money(got)}</b><br><small class="muted">Expected ${money(ex)} · Pending ${money(Math.max(0,ex-got))}</small></span><div class="month-progress"><span style="--progress:${pct}%"></span></div></div>`}).join("")||"<p class='muted'>No monthly data yet.</p>"}</div><p class="section-note">*Expected and pending totals are estimates based on the currently active member count and saved monthly contribution amounts.</p>`;
+ const el=$("lifetimeDashboard");el.innerHTML=`<div class="grid lifetime-grid"><div class="stat"><small>Total Loans Given</small><strong>${money(totalLoans)}</strong></div><div class="stat"><small>Loan Repayment Pending</small><strong>${money(totalLoanBalance)}</strong></div><div class="stat"><small>Estimated Cash Balance</small><strong>${money(cashOnHand)}</strong></div></div><h3>Member-wise lifetime contribution</h3><div class="table-scroll"><table><thead><tr><th>Member</th><th>Total paid</th><th>Expected*</th><th>Balance*</th></tr></thead><tbody>${members.map(m=>{let paid=payments.filter(p=>p.memberId===m.id).reduce((a,p)=>a+Number(p.amount||0),0),exp=months.reduce((a,mo)=>a+Number(settings[mo]?.amount||0),0);return `<tr><td>${esc(m.name)}</td><td>${money(paid)}</td><td>${money(exp)}</td><td>${money(Math.max(0,exp-paid))}</td></tr>`}).join("")}</tbody></table></div><h3>Monthly collection history</h3><div class="month-list" id="monthlyLedger">${months.map(mo=>{let got=payments.filter(p=>p.month===mo).reduce((a,p)=>a+Number(p.amount||0),0),ex=Number(settings[mo]?.amount||0)*members.length;const pct=ex>0?Math.min(100,got/ex*100):0;return `<div class="month-row"><strong>${esc(mo)}</strong><span>${got>=ex&&ex>0?'✓ Collected':'◷ Collection'}</span><span class="month-total"><b>${money(got)}</b><br><small class="muted">Expected ${money(ex)} · Pending ${money(Math.max(0,ex-got))}</small></span><div class="month-progress"><span style="--progress:${pct}%"></span></div></div>`}).join("")||"<p class='muted'>No monthly data yet.</p>"}</div><p class="section-note">*Expected and pending totals are estimates based on the currently active member count and saved monthly contribution amounts.</p>`;
 }
 function renderLoans(){
  const area=$("loanTable");if(!area)return;
@@ -142,20 +142,18 @@ if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.ser
 
 document.querySelector(".bottom-nav")?.addEventListener("click",event=>{
  const button=event.target.closest("button[data-jump]");
- if(!button)return;
+ if(!button||button.classList.contains("hidden"))return;
  const key=button.dataset.jump;
  const isManagement=key==="loanTable"||key==="historyTable";
  if(isManagement){
-  if(!isAdmin){alert("Admin access required.");return;}
+  if(!isAdmin)return;
   $("historyTab").click();
  }else{
   $("adminTab").click();
  }
  const targetId=key==="lifetimeDashboard"?"monthlyLedger":key;
- const scrollToTarget=()=>{
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{
   const target=$(targetId);
-  if(!target){alert("This section is not available yet. Please check your access or reload the app.");return;}
-  target.scrollIntoView({behavior:"smooth",block:"start"});
- };
- requestAnimationFrame(()=>requestAnimationFrame(scrollToTarget));
+  if(target)target.scrollIntoView({behavior:"smooth",block:"start"});
+ }));
 });
