@@ -72,6 +72,18 @@ $("saveExpectedDate").onclick=async()=>{
  $("expectedDateMsg").textContent=value?"Expected payment date saved.":"Expected date cleared; two-day reminders will apply.";
 };
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+$("shareGroupReminder").onclick=()=>{
+ if(!isAdmin)return alert("Admin access required.");
+ const month=$("month").value, setting=settings[month]||{}, amount=Number(setting.amount||0), mps=monthPayments();
+ if(!members.length)return alert("No active members found.");
+ const rows=members.map(m=>{const paid=mps.filter(p=>p.memberId===m.id).reduce((a,p)=>a+Number(p.amount||0),0);const due=Math.max(0,amount-paid);return {name:m.name,paid,due};});
+ const pending=rows.filter(r=>r.due>0);
+ const totalDue=pending.reduce((a,r)=>a+r.due,0);
+ const lines=["📢 *KOOLATH FAMILY PRAVASI KURI – PAYMENT REMINDER*","",`Month: ${month}`,`Monthly contribution: ${money(amount)}`,"","*Pending payments:*",...(pending.length?pending.map(r=>`• ${r.name}: Paid ${money(r.paid)} | Balance ${money(r.due)}`):["All active members are fully paid. 🎉"]),"",`Total outstanding: ${money(totalDue)}`,"", "പണമടച്ചവർ ഈ സന്ദേശം അവഗണിക്കുക.","— Kuri Admin"];
+ const url="https://wa.me/?text="+encodeURIComponent(lines.join("\n"));
+ window.open(url,"_blank","noopener");
+ $("groupReminderMsg").textContent="WhatsApp തുറന്നു. Share/recipient list-ൽ FAMILY MEMBERS PRAVACY ഗ്രൂപ്പ് തിരഞ്ഞെടുക്കുക; സന്ദേശം പരിശോധിച്ച് Send അമർത്തുക.";
+};
 $("saveAmount").onclick=async()=>{if(!isAdmin)return;let v=Number($("monthlyAmount").value);if(v<0||!Number.isFinite(v))return alert("Enter a valid amount.");await db.collection("monthlySettings").doc($("month").value).set({amount:v,updatedAt:firebase.firestore.FieldValue.serverTimestamp(),updatedBy:currentUser.uid});};
 $("addMember").onclick=async()=>{if(!isAdmin)return;let name=$("memberName").value.trim();if(!name)return alert("Enter a member name.");await db.collection("members").add({name,contact:$("memberContact").value.trim(),whatsappOptIn:$("whatsappOptIn").checked,active:true,createdAt:firebase.firestore.FieldValue.serverTimestamp()});$("memberName").value="";$("memberContact").value="";$("whatsappOptIn").checked=false;};
 window.removeMember=async id=>{if(!isAdmin||!confirm("Deactivate this member? Historical payments will be kept."))return;await db.collection("members").doc(id).update({active:false,removedAt:firebase.firestore.FieldValue.serverTimestamp()});};
