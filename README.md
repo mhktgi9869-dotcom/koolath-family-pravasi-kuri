@@ -125,3 +125,11 @@ The member can then save an expected payment date for the selected month in thei
 6. In Firebase Authentication > Settings > Authorized domains, ensure `mhktgi9869-dotcom.github.io` is listed.
 
 Security notes: self-registration is restricted by Firestore rules to a verified email that exactly matches one active member record. Do not remove the admin UID check or allow public writes to members/payments. Every member must have a unique email address.
+
+## Advanced Kuri ledger and loans
+- Select October, November, December (or any month) in the month selector and save that month's contribution amount separately.
+- Overall Kuri position summarizes all saved monthly settings and payment records.
+- Loan records include member, principal, given date, due date, repayments and remaining loan balance.
+- Admin can record partial loan repayments using the Record repayment action.
+- Firestore `loans` collection rules have been added. Publish the updated `firestore.rules` in Firebase Console.
+- Important accounting note: the displayed expected contribution total is an estimate using the current active member count for each month with a saved contribution setting. For exact historical liabilities when members join/leave, a per-month member roster snapshot is required. Cash-in-hand is calculated as contributions collected minus loans issued plus loan repayments; it does not include expenses or withdrawals.

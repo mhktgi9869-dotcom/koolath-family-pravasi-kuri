@@ -16,7 +16,7 @@ const $ = id => document.getElementById(id);
 const today = new Date().toISOString().slice(0,10);
 $("month").value = new Date().toISOString().slice(0,7);
 $("payDate").value = today;
-let auth, db, currentUser, isAdmin=false, myMemberId=null, members=[], payments=[], settings={}, userProfile={};
+let auth, db, currentUser, isAdmin=false, myMemberId=null, members=[], payments=[], settings={}, loans=[], userProfile={};
 const money = n => `${$("currency").value} ${Number(n||0).toLocaleString(undefined,{maximumFractionDigits:2})}`;
 function msg(t){$("authMsg").textContent=t}
 if(configured){
@@ -59,20 +59,54 @@ function subscribe(){
  db.collection("members").where("active","==",true).onSnapshot(s=>{members=s.docs.map(d=>({id:d.id,...d.data()}));render();});
  db.collection("payments").onSnapshot(s=>{payments=s.docs.map(d=>({id:d.id,...d.data()}));render();});
  db.collection("monthlySettings").onSnapshot(s=>{settings={};s.docs.forEach(d=>settings[d.id]=d.data());render();});
+ db.collection("loans").onSnapshot(s=>{loans=s.docs.map(d=>({id:d.id,...d.data()}));render();});
  db.collection("users").doc(currentUser.uid).onSnapshot(s=>{if(s.exists){userProfile=s.data();myMemberId=userProfile.memberId||null;renderExpectedDate();}});
 }
 function monthPayments(){return payments.filter(p=>p.month===$("month").value);}
+function allMonths(){return Object.keys(settings).sort();}
+function paidFor(memberId, month){return payments.filter(p=>p.memberId===memberId&&p.month===month).reduce((a,p)=>a+Number(p.amount||0),0);}
+function loanOutstanding(l){return Math.max(0,Number(l.amount||0)-Number(l.repaidAmount||0));}
 function render(){
  const mps=monthPayments(), setting=settings[$("month").value]||{}, amount=Number(setting.amount||0);
  const total=mps.reduce((a,p)=>a+Number(p.amount||0),0), expected=members.reduce((a,m)=>a+amount,0);
  $("memberCount").textContent=members.length;$("expected").textContent=money(expected);$("received").textContent=money(total);$("outstanding").textContent=money(Math.max(0,expected-total));
  $("monthlyAmount").value=amount||"";
  renderExpectedDate();
- $("members").innerHTML=members.length?`<table><thead><tr><th>Member</th><th>Contact</th><th></th></tr></thead><tbody>${members.map(m=>`<tr><td>${esc(m.name)}</td><td>${esc(m.contact||"—")}</td><td>${isAdmin?`<button class="danger" onclick="removeMember('${m.id}')">Remove</button>`:""}</td></tr>`).join("")}</tbody></table>`:"<p class='muted'>No active members yet.</p>";
+ $("members").innerHTML=members.length?`<table><thead><tr><th>Member</th><th>Contact</th><th>Email</th><th></th></tr></thead><tbody>${members.map(m=>`<tr><td>${esc(m.name)}</td><td>${esc(m.contact||"—")}</td><td>${esc(m.email||"—")}</td><td>${isAdmin?`<button class="danger" onclick="removeMember('${m.id}')">Remove</button>`:""}</td></tr>`).join("")}</tbody></table>`:"<p class='muted'>No active members yet.</p>";
  $("payMember").innerHTML=members.map(m=>`<option value="${m.id}">${esc(m.name)}</option>`).join("");
- $("statusTable").innerHTML=`<table><thead><tr><th>Member</th><th>Paid</th><th>Due</th><th>Expected date</th><th>Status</th></tr></thead><tbody>${members.map(m=>{let paid=mps.filter(p=>p.memberId===m.id).reduce((a,p)=>a+Number(p.amount||0),0),due=Math.max(0,amount-paid),d=(m.expectedPaymentDates||{})[$("month").value]||"—";return `<tr><td>${esc(m.name)}</td><td>${money(paid)}</td><td>${money(due)}</td><td>${esc(d)}</td><td><span class="pill ${due>0?'warn':''}">${due>0?'Pending':'Paid'}</span></td></tr>`}).join("")}</tbody></table>`;
+ $("loanMember").innerHTML=members.map(m=>`<option value="${m.id}">${esc(m.name)}</option>`).join("");
+ $("statusTable").innerHTML=`<table><thead><tr><th>Member</th><th>Paid</th><th>Due</th><th>Expected date</th><th>Status</th></tr></thead><tbody>${members.map(m=>{let paid=paidFor(m.id,$("month").value),due=Math.max(0,amount-paid),d=(m.expectedPaymentDates||{})[$("month").value]||"—";return `<tr><td>${esc(m.name)}</td><td>${money(paid)}</td><td>${money(due)}</td><td>${esc(d)}</td><td><span class="pill ${due>0?'warn':''}">${due>0?'Pending':'Paid'}</span></td></tr>`}).join("")}</tbody></table>`;
  $("historyTable").innerHTML=`<table><thead><tr><th>Date</th><th>Member</th><th>Month</th><th>Amount</th><th>Note</th></tr></thead><tbody>${payments.slice().sort((a,b)=>(b.date||"").localeCompare(a.date||"")).map(p=>`<tr><td>${esc(p.date||"")}</td><td>${esc(members.find(m=>m.id===p.memberId)?.name||p.memberName||"Former member")}</td><td>${esc(p.month||"")}</td><td>${money(p.amount)}</td><td>${esc(p.note||"")}</td></tr>`).join("")}</tbody></table>`;
+ renderLifetimeDashboard();
+ renderLoans();
 }
+function renderLifetimeDashboard(){
+ const months=allMonths(), memberUniverse=members;
+ const totalExpected=months.reduce((sum,mo)=>sum+Number(settings[mo]?.amount||0)*memberUniverse.length,0);
+ const totalReceived=payments.reduce((sum,p)=>sum+Number(p.amount||0),0);
+ const totalLoans=loans.reduce((sum,l)=>sum+Number(l.amount||0),0);
+ const totalRepaid=loans.reduce((sum,l)=>sum+Number(l.repaidAmount||0),0);
+ const totalLoanBalance=Math.max(0,totalLoans-totalRepaid);
+ const cashOnHand=totalReceived-totalLoans+totalRepaid;
+ const el=$("lifetimeDashboard"); if(!el)return;
+ el.innerHTML=`<div class="grid lifetime-grid">
+ <div class="stat"><small>Total contribution expected*</small><strong>${money(totalExpected)}</strong></div>
+ <div class="stat"><small>Total collected</small><strong>${money(totalReceived)}</strong></div>
+ <div class="stat"><small>Contribution balance</small><strong>${money(Math.max(0,totalExpected-totalReceived))}</strong></div>
+ <div class="stat"><small>Loans issued</small><strong>${money(totalLoans)}</strong></div>
+ <div class="stat"><small>Loan repayment pending</small><strong>${money(totalLoanBalance)}</strong></div>
+ <div class="stat"><small>Cash in hand (calculated)</small><strong>${money(cashOnHand)}</strong></div></div>
+ <p class="muted">*Expected total is estimated from saved monthly contribution settings × currently active members. For exact historical totals, maintain membership history month by month.</p>
+ <h3>Member-wise total contribution</h3>
+ <div class="table-scroll"><table><thead><tr><th>Member</th><th>Total paid</th><th>Expected*</th><th>Balance*</th></tr></thead><tbody>${memberUniverse.map(m=>{let paid=payments.filter(p=>p.memberId===m.id).reduce((a,p)=>a+Number(p.amount||0),0), exp=months.reduce((a,mo)=>a+Number(settings[mo]?.amount||0),0);return `<tr><td>${esc(m.name)}</td><td>${money(paid)}</td><td>${money(exp)}</td><td>${money(Math.max(0,exp-paid))}</td></tr>`}).join("")}</tbody></table></div>
+ <h3>Monthly collection ledger</h3>
+ <div class="table-scroll"><table><thead><tr><th>Month</th><th>Contribution/member</th><th>Collected</th><th>Expected*</th><th>Pending*</th></tr></thead><tbody>${months.map(mo=>{let got=payments.filter(p=>p.month===mo).reduce((a,p)=>a+Number(p.amount||0),0),ex=Number(settings[mo]?.amount||0)*memberUniverse.length;return `<tr><td>${esc(mo)}</td><td>${money(settings[mo]?.amount||0)}</td><td>${money(got)}</td><td>${money(ex)}</td><td>${money(Math.max(0,ex-got))}</td></tr>`}).join("")}</tbody></table></div>`;
+}
+function renderLoans(){
+ const area=$("loanTable");if(!area)return;
+ area.innerHTML=loans.length?`<div class="table-scroll"><table><thead><tr><th>Member</th><th>Loan</th><th>Given date</th><th>Repayment due</th><th>Repaid</th><th>Balance</th><th>Status</th><th></th></tr></thead><tbody>${loans.slice().sort((a,b)=>(a.dueDate||"").localeCompare(b.dueDate||"")).map(l=>`<tr><td>${esc(members.find(m=>m.id===l.memberId)?.name||l.memberName||"Former member")}</td><td>${money(l.amount)}</td><td>${esc(l.givenDate||"—")}</td><td>${esc(l.dueDate||"—")}</td><td>${money(l.repaidAmount||0)}</td><td>${money(loanOutstanding(l))}</td><td>${loanOutstanding(l)>0?"Pending":"Repaid"}</td><td>${isAdmin&&loanOutstanding(l)>0?`<button class="secondary" onclick="repayLoan('${l.id}')">Record repayment</button>`:""}</td></tr>`).join("")}</tbody></table></div>`:"<p class='muted'>No loans recorded yet.</p>";
+}
+window.repayLoan=async id=>{if(!isAdmin)return;const l=loans.find(x=>x.id===id);if(!l)return;const raw=prompt("Repayment amount:");if(raw===null)return;const n=Number(raw);if(!(n>0)||n>loanOutstanding(l))return alert("Enter an amount up to the outstanding loan balance.");await db.collection("loans").doc(id).update({repaidAmount:Number(l.repaidAmount||0)+n,lastRepaymentDate:new Date().toISOString().slice(0,10)});};
 function renderExpectedDate(){
  const member=members.find(m=>m.id===myMemberId);
  const value=member?(member.expectedPaymentDates||{})[$("month").value]||"": "";
@@ -104,6 +138,7 @@ $("saveAmount").onclick=async()=>{if(!isAdmin)return;let v=Number($("monthlyAmou
 $("addMember").onclick=async()=>{if(!isAdmin)return;let name=$("memberName").value.trim(),email=$("memberEmail").value.trim().toLowerCase();if(!name)return alert("Enter a member name.");if(!email||!email.includes("@"))return alert("Enter the member's email address. They will use this email to create their own account.");const duplicate=members.some(m=>(m.email||"").toLowerCase()===email);if(duplicate)return alert("This email is already assigned to an active member.");await db.collection("members").add({name,email,contact:$("memberContact").value.trim(),whatsappOptIn:$("whatsappOptIn").checked,active:true,createdAt:firebase.firestore.FieldValue.serverTimestamp()});$("memberName").value="";$("memberEmail").value="";$("memberContact").value="";$("whatsappOptIn").checked=false;};
 window.removeMember=async id=>{if(!isAdmin||!confirm("Deactivate this member? Historical payments will be kept."))return;await db.collection("members").doc(id).update({active:false,removedAt:firebase.firestore.FieldValue.serverTimestamp()});};
 $("addPayment").onclick=async()=>{if(!isAdmin)return;let member=members.find(m=>m.id===$("payMember").value),amount=Number($("payAmount").value);if(!member||amount<=0||!$("payDate").value)return alert("Select a member, amount and date.");await db.collection("payments").add({memberId:member.id,memberName:member.name,amount,date:$("payDate").value,month:$("month").value,note:$("payNote").value.trim(),createdAt:firebase.firestore.FieldValue.serverTimestamp(),createdBy:currentUser.uid});$("payAmount").value="";$("payNote").value="";};
+$("addLoan").onclick=async()=>{if(!isAdmin)return;const m=members.find(x=>x.id===$("loanMember").value),amount=Number($("loanAmount").value),givenDate=$("loanGivenDate").value,dueDate=$("loanDueDate").value;if(!m||!(amount>0)||!givenDate||!dueDate)return alert("Select member, loan amount, given date and repayment due date.");if(dueDate<givenDate)return alert("Repayment date cannot be before loan date.");await db.collection("loans").add({memberId:m.id,memberName:m.name,amount,repaidAmount:0,givenDate,dueDate,note:$("loanNote").value.trim(),createdAt:firebase.firestore.FieldValue.serverTimestamp(),createdBy:currentUser.uid});$("loanAmount").value="";$("loanNote").value="";};
 $("month").onchange=render;$("currency").onchange=render;
 $("adminTab").onclick=()=>{$("historyArea").classList.add("hidden");$("adminArea").classList.toggle("hidden",!isAdmin);$("tableTitle").textContent="Member payment status";};
 $("historyTab").onclick=()=>{$("adminArea").classList.add("hidden");$("historyArea").classList.remove("hidden");};
