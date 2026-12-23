@@ -113,3 +113,15 @@ Each member's Firebase Auth profile document `users/{UID}` must include the matc
 { "role": "member", "active": true, "memberId": "MEMBER_DOCUMENT_ID" }
 ```
 The member can then save an expected payment date for the selected month in their own portal. The date must be from the 5th through the 15th. If a date is saved, WhatsApp reminder is sent only on that date (if a balance remains). If no date is saved, reminders are sent on the 5th, 7th, 9th, 11th, 13th and 15th at 20:00 Qatar time. Admin payment entry remains the confirmation of actual payment.
+
+
+## Member self-registration (email verification)
+
+1. In the Admin dashboard, add each member with their name and unique email address. Existing member records must also have an `email` field matching the member's sign-in email (lowercase recommended).
+2. Deploy the updated `firestore.rules` to Firebase Console > Firestore Database > Rules and click Publish.
+3. Ensure Authentication > Sign-in method > Email/Password is enabled.
+4. In the app, a member enters the registered email and a password, then clicks **Create member account**. Firebase sends a verification email. The member verifies it and signs in.
+5. On first verified sign-in, the app matches the verified email to exactly one active member record and creates that member's `users/{uid}` profile automatically. No admin-created Auth account is needed.
+6. In Firebase Authentication > Settings > Authorized domains, ensure `mhktgi9869-dotcom.github.io` is listed.
+
+Security notes: self-registration is restricted by Firestore rules to a verified email that exactly matches one active member record. Do not remove the admin UID check or allow public writes to members/payments. Every member must have a unique email address.

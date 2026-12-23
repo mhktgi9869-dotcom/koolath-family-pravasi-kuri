@@ -8,12 +8,26 @@ service cloud.firestore {
         && exists(/databases/$(database)/documents/users/$(request.auth.uid))
         && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.active == true;
     }
+    function matchingMember(memberId) {
+      return signedIn()
+        && request.auth.token.email_verified == true
+        && exists(/databases/$(database)/documents/members/$(memberId))
+        && get(/databases/$(database)/documents/members/$(memberId)).data.active == true
+        && get(/databases/$(database)/documents/members/$(memberId)).data.email == request.auth.token.email;
+    }
     match /users/{uid} {
       allow read: if isAdmin() || (signedIn() && request.auth.uid == uid);
-      allow create, update, delete: if isAdmin();
+      allow create: if isAdmin() || (signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['role','active','memberId','email','createdAt'])
+        && request.resource.data.role == 'member'
+        && request.resource.data.active == true
+        && request.resource.data.email == request.auth.token.email
+        && matchingMember(request.resource.data.memberId));
+      allow update, delete: if isAdmin();
     }
     match /members/{id} {
-      allow read: if activeUser();
+      allow read: if activeUser() || (signedIn() && request.auth.token.email_verified == true
+        && resource.data.email == request.auth.token.email && resource.data.active == true);
       allow create, delete: if isAdmin();
       allow update: if isAdmin() || (
         activeUser()

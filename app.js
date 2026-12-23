@@ -26,7 +26,15 @@ if(configured){
   if(!user){$("app").classList.add("hidden");$("logoutBtn").style.display="none";return;}
   $("logoutBtn").style.display="inline-block";
   try{
-   const u=await db.collection("users").doc(user.uid).get();
+   if(!user.emailVerified && user.uid!=="hiEotJCCBCNAS8rKuMLKS0AnMwF3"){await auth.signOut();msg("Please verify your email using the link sent to your inbox, then sign in again.");return;}
+   let u=await db.collection("users").doc(user.uid).get();
+   if(!u.exists){
+    const matches=await db.collection("members").where("email","==",user.email.toLowerCase()).where("active","==",true).get();
+    if(matches.size!==1){await auth.signOut();msg(matches.empty?"This email is not registered by the admin. Ask the admin to add your email first.":"More than one member uses this email. Ask the admin to correct the member records.");return;}
+    const memberDoc=matches.docs[0];
+    await db.collection("users").doc(user.uid).set({role:"member",active:true,memberId:memberDoc.id,email:user.email.toLowerCase(),createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+    u=await db.collection("users").doc(user.uid).get();
+   }
    if(!u.exists || !u.data().active){await auth.signOut();msg("This account is not activated. Ask the administrator.");return;}
    userProfile=u.data(); isAdmin=u.data().role==="admin"; myMemberId=u.data().memberId||null;
    $("memberArea").classList.toggle("hidden",isAdmin);
@@ -37,7 +45,15 @@ if(configured){
   }catch(e){msg(e.message);}
  });
 }else{msg("Firebase setup is not complete. See README.txt.");}
-$("loginBtn").onclick=async()=>{if(!configured)return msg("Configure Firebase first.");try{await auth.signInWithEmailAndPassword($("email").value,$("password").value);msg("Signed in.");}catch(e){msg(e.message);}};
+$("loginBtn").onclick=async()=>{if(!configured)return msg("Configure Firebase first.");try{await auth.signInWithEmailAndPassword($("email").value.trim(),$("password").value);msg("Signing in...");}catch(e){msg(e.message);}};
+$("registerBtn").onclick=async()=>{
+ if(!configured)return msg("Configure Firebase first.");
+ const email=$("email").value.trim().toLowerCase(), password=$("password").value;
+ if(!email||!password)return msg("Enter your registered email and choose a password.");
+ if(password.length<6)return msg("Password must be at least 6 characters.");
+ try{const cred=await auth.createUserWithEmailAndPassword(email,password);await cred.user.sendEmailVerification();await auth.signOut();msg("Account created. Check your email and verify it, then sign in. Your email must already be added by the admin.");}
+ catch(e){msg(e.message);}
+};
 $("logoutBtn").onclick=()=>auth.signOut();
 function subscribe(){
  db.collection("members").where("active","==",true).onSnapshot(s=>{members=s.docs.map(d=>({id:d.id,...d.data()}));render();});
@@ -85,7 +101,7 @@ $("shareGroupReminder").onclick=()=>{
  $("groupReminderMsg").textContent="WhatsApp തുറന്നു. Share/recipient list-ൽ FAMILY MEMBERS PRAVACY ഗ്രൂപ്പ് തിരഞ്ഞെടുക്കുക; സന്ദേശം പരിശോധിച്ച് Send അമർത്തുക.";
 };
 $("saveAmount").onclick=async()=>{if(!isAdmin)return;let v=Number($("monthlyAmount").value);if(v<0||!Number.isFinite(v))return alert("Enter a valid amount.");await db.collection("monthlySettings").doc($("month").value).set({amount:v,updatedAt:firebase.firestore.FieldValue.serverTimestamp(),updatedBy:currentUser.uid});};
-$("addMember").onclick=async()=>{if(!isAdmin)return;let name=$("memberName").value.trim();if(!name)return alert("Enter a member name.");await db.collection("members").add({name,contact:$("memberContact").value.trim(),whatsappOptIn:$("whatsappOptIn").checked,active:true,createdAt:firebase.firestore.FieldValue.serverTimestamp()});$("memberName").value="";$("memberContact").value="";$("whatsappOptIn").checked=false;};
+$("addMember").onclick=async()=>{if(!isAdmin)return;let name=$("memberName").value.trim(),email=$("memberEmail").value.trim().toLowerCase();if(!name)return alert("Enter a member name.");if(!email||!email.includes("@"))return alert("Enter the member's email address. They will use this email to create their own account.");const duplicate=members.some(m=>(m.email||"").toLowerCase()===email);if(duplicate)return alert("This email is already assigned to an active member.");await db.collection("members").add({name,email,contact:$("memberContact").value.trim(),whatsappOptIn:$("whatsappOptIn").checked,active:true,createdAt:firebase.firestore.FieldValue.serverTimestamp()});$("memberName").value="";$("memberEmail").value="";$("memberContact").value="";$("whatsappOptIn").checked=false;};
 window.removeMember=async id=>{if(!isAdmin||!confirm("Deactivate this member? Historical payments will be kept."))return;await db.collection("members").doc(id).update({active:false,removedAt:firebase.firestore.FieldValue.serverTimestamp()});};
 $("addPayment").onclick=async()=>{if(!isAdmin)return;let member=members.find(m=>m.id===$("payMember").value),amount=Number($("payAmount").value);if(!member||amount<=0||!$("payDate").value)return alert("Select a member, amount and date.");await db.collection("payments").add({memberId:member.id,memberName:member.name,amount,date:$("payDate").value,month:$("month").value,note:$("payNote").value.trim(),createdAt:firebase.firestore.FieldValue.serverTimestamp(),createdBy:currentUser.uid});$("payAmount").value="";$("payNote").value="";};
 $("month").onchange=render;$("currency").onchange=render;
