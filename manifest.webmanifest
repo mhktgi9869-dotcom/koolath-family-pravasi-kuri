@@ -3,7 +3,7 @@
   "short_name": "Koolath Kuri",
   "start_url": "./",
   "display": "standalone",
-  "background_color": "#f3f6f8",
-  "theme_color": "#142b38",
+  "background_color": "#00652f",
+  "theme_color": "#00652f",
   "icons": []
 }
