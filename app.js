@@ -102,10 +102,10 @@ $("downloadReport").onclick=()=>{
   rows.push([p.date||"",name,p.month||"",Number(p.amount||0),p.note||""]);
  });
  const csv=rows.map(row=>row.map(value=>'"'+String(value).replace(/"/g,'""')+'"').join(",")).join("\r\n");
- const blob=new Blob(["\\uFEFF",csv],{type:"text/csv;charset=utf-8"});
+ const blob=new Blob(["\uFEFF",csv],{type:"text/csv;charset=utf-8"});
  const url=URL.createObjectURL(blob),link=document.createElement("a");
  link.href=url;link.download="koolath-pravasi-kuri-payment-report.csv";
- document.body.appendChild(link);link.click();link.remove();URL.revokeObjectURL(url);
+ document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
 };
 function renderLoans(){
  const area=$("loanTable");if(!area)return;
