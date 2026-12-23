@@ -153,20 +153,29 @@ $("historyTab").onclick=()=>{if(!isAdmin)return alert("Admin access required.");
 window.addEventListener("load",()=>{const splash=$("kuriSplash");if(splash){setTimeout(()=>{splash.classList.add("splash-hide");setTimeout(()=>splash.remove(),700);},1250);}});
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
 
-document.querySelector(".bottom-nav")?.addEventListener("click",event=>{
- const button=event.target.closest("button[data-jump]");
- if(!button||button.classList.contains("hidden"))return;
- const key=button.dataset.jump;
- const isManagement=key==="loanTable"||key==="historyTable";
- if(isManagement){
-  if(!isAdmin)return;
-  $("historyTab").click();
- }else{
-  $("adminTab").click();
- }
- const targetId=key==="lifetimeDashboard"?"monthlyLedger":key;
- requestAnimationFrame(()=>requestAnimationFrame(()=>{
-  const target=$(targetId);
-  if(target)target.scrollIntoView({behavior:"smooth",block:"start"});
- }));
+
+function navigateBottomNav(key){
+ const management=key==="loanTable"||key==="historyTable";
+ if(management&&!isAdmin){alert("Please sign in with the administrator account to view this section.");return;}
+ const page=management?$("managementPage"):$("statisticsPage");
+ const other=management?$("statisticsPage"):$("managementPage");
+ page.classList.remove("hidden");
+ other.classList.add("hidden");
+ $("adminTab").classList.toggle("active",!management);
+ $("historyTab").classList.toggle("active",management);
+ enterPage(page);
+ const target=$(key==="lifetimeDashboard"?"monthlyLedger":key);
+ if(!target){alert("Section could not be found. Please reload the app.");return;}
+ setTimeout(()=>{
+  const top=target.getBoundingClientRect().top+window.scrollY-18;
+  window.scrollTo({top:Math.max(0,top),behavior:"smooth"});
+ },180);
+ document.querySelectorAll(".bottom-nav button[data-jump]").forEach(b=>b.classList.toggle("nav-selected",b.dataset.jump===key));
+}
+document.querySelectorAll(".bottom-nav button[data-jump]").forEach(button=>{
+ button.addEventListener("click",event=>{
+  event.preventDefault();
+  event.stopPropagation();
+  navigateBottomNav(button.dataset.jump);
+ });
 });
