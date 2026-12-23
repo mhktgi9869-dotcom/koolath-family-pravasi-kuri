@@ -1,4 +1,4 @@
-const CACHE="koolath-kuri-v11";
+const CACHE="koolath-kuri-v12";
 const ASSETS=["./","./index.html","./app.js","./manifest.webmanifest","./premium.css?v=10"];
 
 self.addEventListener("install",event=>{
